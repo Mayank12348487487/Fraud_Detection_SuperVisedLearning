@@ -2,99 +2,134 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.8rem 0 1.4rem;
-    border-bottom: 1px solid var(--border-subtle);
-    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 1.75rem 0 1.35rem;
+    border-bottom: 1px solid var(--border-hairline);
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 1.1rem;
+    gap: 1rem;
 }
 
-.logoBox {
-    position: relative;
-    width: 52px;
-    height: 52px;
+.seal {
+    width: 46px;
+    height: 46px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-hard-sm);
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
-    border: 1px solid var(--border-active);
-    border-radius: var(--radius-md);
+    flex-shrink: 0;
 }
 
-.logoIcon {
-    font-size: 1.6rem;
-    color: var(--accent-blue);
-    filter: drop-shadow(0 0 6px var(--accent-blue));
+.sealIcon {
+    font-size: 1.35rem;
+    color: var(--accent-primary);
 }
 
-.logoPulse {
-    position: absolute;
-    inset: -3px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--accent-blue);
-    opacity: 0.4;
-    animation: pulseSafe 2.5s ease-in-out infinite;
+.titleRow {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    flex-wrap: wrap;
 }
 
 .title {
-    font-family: var(--font-display);
-    font-size: 1.9rem;
-    font-weight: 800;
-    letter-spacing: -0.5px;
+    font-family: var(--font-serif);
+    font-size: 2.35rem;
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
-    line-height: 1.1;
 }
 
-.titleAccent {
-    background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-
-.titleAI {
-    font-size: 1rem;
+.editionTag {
+    font-size: 0.68rem;
     font-weight: 600;
-    color: var(--accent-purple);
-    -webkit-text-fill-color: var(--accent-purple);
-    vertical-align: super;
-    margin-left: 2px;
+    letter-spacing: 0.08em;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface-alt);
+    color: var(--accent-primary);
 }
 
 .tagline {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin-top: 2px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.themeSwitch {
+    position: relative;
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-hairline);
+}
+
+.themeBtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.75rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: calc(var(--radius-sm) - 2px);
+    z-index: 1;
+    transition: color 0.2s;
+}
+
+.themeBtnActive {
+    color: var(--text-primary);
+}
+
+.themePill {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    z-index: -1;
+}
+
+.themeIcon {
+    font-size: 0.82rem;
 }
 
 .statusBadge {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    color: var(--accent-green);
-    font-size: 0.82rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.05em;
 }
 
-.activityIcon {
-    font-size: 0.9rem;
-}
-
 .liveDot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--accent-green);
-    box-shadow: 0 0 6px var(--accent-green);
-    animation: pulseSafe 1.8s ease-in-out infinite;
+    background: var(--accent-safe);
+    box-shadow: 0 0 0 3px var(--badge-safe-bg);
 }

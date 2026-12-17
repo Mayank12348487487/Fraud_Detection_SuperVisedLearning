@@ -1,42 +1,72 @@
-import { useState, useCallback } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { useState, useCallback, useEffect } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import Header from './components/Header'
+import StatsBar from './components/StatsBar'
 import TransactionForm from './components/TransactionForm'
+import VaultCore3D from './components/VaultCore3D'
 import ResultCard from './components/ResultCard'
 import HistoryPanel from './components/HistoryPanel'
-import ParticleField from './components/ParticleField'
-import StatsBar from './components/StatsBar'
 import './App.css'
 
+const API_URL =
+    import.meta.env.VITE_API_URL ||
+    'https://fraud-detection-supervisedlearning.onrender.com/predict'
+
 function App() {
+    const [theme, setTheme] = useState('paper')
     const [result, setResult] = useState(null)
     const [loading, setLoading] = useState(false)
     const [history, setHistory] = useState([])
     const [error, setError] = useState(null)
+    const [draft, setDraft] = useState({
+        txType: 'CASH_OUT',
+        amount: 0,
+        balanceError: 0,
+    })
+
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme)
+    }, [theme])
+
+    const toggleTheme = useCallback(() => {
+        setTheme((prev) => (prev === 'paper' ? 'obsidian' : 'paper'))
+    }, [])
 
     const handlePredict = useCallback(async (formData) => {
         setLoading(true)
         setError(null)
         setResult(null)
         try {
-            const res = await fetch('https://fraud-detection-supervisedlearning.onrender.com/predict', {
+            const res = await fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData),
             })
             if (!res.ok) throw new Error(`Server error: ${res.status}`)
             const data = await res.json()
-            setResult(data)
-            setHistory(prev => [
+            const stampedResult = { ...data, inspectedAt: Date.now() }
+            setResult(stampedResult)
+
+            const txType = formData.type_TRANSFER
+                ? 'TRANSFER'
+                : formData.type_CASH_OUT
+                    ? 'CASH_OUT'
+                    : formData.type_PAYMENT
+                        ? 'PAYMENT'
+                        : 'DEBIT'
+
+            setHistory((prev) => [
                 {
                     id: Date.now(),
                     amount: formData.amount,
-                    type: formData.type_TRANSFER
-                        ? 'TRANSFER' : formData.type_CASH_OUT
-                            ? 'CASH_OUT' : formData.type_PAYMENT
-                                ? 'PAYMENT' : 'DEBIT',
+                    type: txType,
                     isFraud: data.isFraud,
-                    timestamp: new Date().toLocaleTimeString(),
+                    fraudScore: data.fraudScore,
+                    timestamp: new Date().toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                    }),
                 },
                 ...prev.slice(0, 19),
             ])
@@ -48,68 +78,96 @@ function App() {
     }, [])
 
     const totalChecked = history.length
-    const fraudCount = history.filter(h => h.isFraud).length
+    const fraudCount = history.filter((h) => h.isFraud).length
     const safeCount = totalChecked - fraudCount
 
     return (
         <div className="app-shell">
-            {/* Background layers */}
-            <div className="animated-bg" />
-            <div className="scan-lines" />
-            <ParticleField />
+            <div className="drafting-grid" />
+            <div className="grain-overlay" />
 
-            {/* Content */}
             <div className="app-content">
-                <Header />
+                <Header theme={theme} onToggleTheme={toggleTheme} />
 
                 <StatsBar total={totalChecked} fraud={fraudCount} safe={safeCount} />
 
                 <main className="main-grid">
-                    {/* Left: Form */}
+                    {/* Left: Transaction Dossier Form */}
                     <section className="form-section">
-                        <TransactionForm onSubmit={handlePredict} loading={loading} />
-                        {error && (
-                            <div className="error-banner">
-                                <span>⚠ {error}</span>
-                            </div>
-                        )}
-                    </section>
+                        <TransactionForm
+                            onSubmit={handlePredict}
+                            onDraftChange={setDraft}
+                            loading={loading}
+                            theme={theme}
+                        />
 
-                    {/* Right: Result + History */}
-                    <section className="results-section">
-                        <AnimatePresence mode="wait">
-                            {result !== null && !loading && (
-                                <ResultCard key={result.isFraud + '_' + Date.now()} result={result} />
+                        <AnimatePresence>
+                            {error && (
+                                <motion.div
+                                    className="error-banner mono-num"
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                >
+                                    <span>ERR // {error}</span>
+                                </motion.div>
                             )}
                         </AnimatePresence>
+                    </section>
 
-                        {loading && <LoadingSpinner />}
+                    {/* Right: Interactive 3D Forensic Stage + Verdict + Audit Trail */}
+                    <section className="results-section">
+                        <VaultCore3D
+                            theme={theme}
+                            loading={loading}
+                            result={result}
+                            txType={draft.txType}
+                            amount={draft.amount}
+                            balanceError={draft.balanceError}
+                        />
 
-                        {!loading && result === null && <IdlePrompt />}
+                        <AnimatePresence mode="wait">
+                            {result !== null && !loading && (
+                                <ResultCard key={result.inspectedAt} result={result} />
+                            )}
+
+                            {loading && (
+                                <motion.div
+                                    key="scanning"
+                                    className="idle-box"
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                >
+                                    <div className="spinner-ring" />
+                                    <p className="idle-title">Evaluating Feature Vector…</p>
+                                    <p className="idle-sub mono-num">
+                                        COMPUTING LOG-AMOUNT &amp; LEDGER PARITY
+                                    </p>
+                                </motion.div>
+                            )}
+
+                            {!loading && result === null && (
+                                <motion.div
+                                    key="standby"
+                                    className="idle-box"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                >
+                                    <span className="idle-eyebrow mono-num">AWAITING SUBMISSION</span>
+                                    <p className="idle-title">Interactive 3D Forensic Stage</p>
+                                    <p className="idle-sub">
+                                        Drag the 3D clearinghouse core above or select a preset scenario on the left to inspect risk telemetry.
+                                    </p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
 
                         <HistoryPanel history={history} />
                     </section>
                 </main>
             </div>
-        </div>
-    )
-}
-
-function LoadingSpinner() {
-    return (
-        <div className="idle-box">
-            <div className="spinner-ring" />
-            <p style={{ color: 'var(--accent-blue)', fontWeight: 600 }}>Analyzing transaction…</p>
-        </div>
-    )
-}
-
-function IdlePrompt() {
-    return (
-        <div className="idle-box">
-            <div className="idle-icon">🛡</div>
-            <p className="idle-title">Ready to Analyze</p>
-            <p className="idle-sub">Fill in the transaction details and hit <strong>Analyze Transaction</strong></p>
         </div>
     )
 }

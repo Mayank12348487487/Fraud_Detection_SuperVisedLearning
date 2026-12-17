@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { FiShield, FiAlertTriangle, FiCheckCircle } from 'react-icons/fi'
+import { FiLayers, FiAlertOctagon, FiCheckSquare, FiPercent } from 'react-icons/fi'
 import styles from './StatsBar.module.css'
 
 export default function StatsBar({ total, fraud, safe }) {
@@ -7,48 +7,75 @@ export default function StatsBar({ total, fraud, safe }) {
 
     const stats = [
         {
-            label: 'Total Analyzed',
+            code: '01',
+            label: 'Inspections',
             value: total,
-            icon: <FiShield />,
-            color: 'blue',
+            icon: <FiLayers />,
+            tone: 'neutral',
+            progress: total > 0 ? 100 : 0,
         },
         {
-            label: 'Fraud Detected',
+            code: '02',
+            label: 'Flagged Fraud',
             value: fraud,
-            icon: <FiAlertTriangle />,
-            color: 'red',
+            icon: <FiAlertOctagon />,
+            tone: 'fraud',
+            progress: total > 0 ? (fraud / total) * 100 : 0,
         },
         {
-            label: 'Safe Transactions',
+            code: '03',
+            label: 'Cleared Safe',
             value: safe,
-            icon: <FiCheckCircle />,
-            color: 'green',
+            icon: <FiCheckSquare />,
+            tone: 'safe',
+            progress: total > 0 ? (safe / total) * 100 : 0,
         },
         {
-            label: 'Fraud Rate',
+            code: '04',
+            label: 'Anomaly Rate',
             value: `${fraudRate}%`,
-            icon: null,
-            color: fraudRate > 50 ? 'red' : fraudRate > 20 ? 'orange' : 'green',
+            icon: <FiPercent />,
+            tone: fraudRate >= 50 ? 'fraud' : fraudRate >= 20 ? 'warn' : 'safe',
+            progress: fraudRate,
         },
     ]
 
     return (
-        <div className={styles.bar}>
-            {stats.map((s, i) => (
+        <section className={styles.bar} aria-label="Session ledger metrics">
+            {stats.map((s, idx) => (
                 <motion.div
                     key={s.label}
-                    className={`${styles.stat} ${styles[`stat_${s.color}`]}`}
-                    initial={{ opacity: 0, y: -10 }}
+                    className={`${styles.stat} ${styles[`tone_${s.tone}`]}`}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.07 }}
+                    transition={{ duration: 0.38, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={{ y: -2 }}
                 >
-                    {s.icon && <span className={styles.statIcon}>{s.icon}</span>}
-                    <div>
-                        <div className={styles.statValue}>{s.value}</div>
-                        <div className={styles.statLabel}>{s.label}</div>
+                    <div className={styles.statTop}>
+                        <span className={`${styles.statCode} mono-num`}>IDX/{s.code}</span>
+                        <span className={styles.statIcon}>{s.icon}</span>
+                    </div>
+                    <motion.div
+                        key={String(s.value)}
+                        className={`${styles.statValue} mono-num`}
+                        initial={{ opacity: 0.4, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25 }}
+                    >
+                        {s.value}
+                    </motion.div>
+                    <div className={styles.statLabel}>{s.label}</div>
+
+                    <div className={styles.meterTrack}>
+                        <motion.div
+                            className={styles.meterFill}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${s.progress}%` }}
+                            transition={{ duration: 0.5, ease: 'easeOut' }}
+                        />
                     </div>
                 </motion.div>
             ))}
-        </div>
+        </section>
     )
 }

@@ -1,177 +1,166 @@
 .card {
-    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    padding: 2.2rem 2rem;
-    overflow: hidden;
+    padding: 1.4rem 1.45rem;
+    box-shadow: var(--shadow-hard);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
     gap: 1.1rem;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-}
-
-/* Ring glow */
-.ring {
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 0;
-    animation: pulseFraud 2.5s ease-in-out infinite;
+    will-change: transform;
 }
 
 .fraudCard {
-    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(127, 29, 29, 0.12));
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    box-shadow: var(--neon-red);
+    border-color: var(--accent-fraud);
 }
 
 .safeCard {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 78, 59, 0.12));
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    box-shadow: var(--neon-green);
+    border-color: var(--accent-safe);
 }
 
-.ringFraud {
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    animation: pulseFraud 2s ease-in-out infinite;
-}
-
-.ringSafe {
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    animation: pulseSafe 2s ease-in-out infinite;
-}
-
-/* Icon */
-.iconBadge {
-    position: relative;
-    z-index: 1;
-    width: 80px;
-    height: 80px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.3);
-}
-
-.iconFraud {
-    font-size: 2.6rem;
-    color: var(--accent-red);
-    filter: drop-shadow(0 0 10px var(--accent-red));
-}
-
-.iconSafe {
-    font-size: 2.6rem;
-    color: var(--accent-green);
-    filter: drop-shadow(0 0 10px var(--accent-green));
-}
-
-/* Verdict */
-.verdict {
-    position: relative;
-    z-index: 1;
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-}
-
-.verdictFraud {
-    color: #fca5a5;
-    text-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
-}
-
-.verdictSafe {
-    color: #6ee7b7;
-    text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
-}
-
-/* Description */
-.desc {
-    position: relative;
-    z-index: 1;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    max-width: 340px;
-    line-height: 1.6;
-}
-
-/* Score bar */
-.scoreBar {
-    position: relative;
-    z-index: 1;
-    width: 100%;
+.topRow {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
-    padding: 0.8rem 1rem;
-    border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
 }
 
-.scoreLabel {
-    display: flex;
+.stamp {
+    display: inline-flex;
     align-items: center;
-    font-size: 0.78rem;
+    gap: 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 0.32rem 0.65rem;
+    border-radius: var(--radius-xs);
+}
+
+.fraudCard .stamp {
+    background: var(--badge-fraud-bg);
+    color: var(--accent-fraud);
+}
+
+.safeCard .stamp {
+    background: var(--badge-safe-bg);
+    color: var(--accent-safe);
+}
+
+.cutoffTag {
+    font-size: 0.68rem;
     font-weight: 600;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
+}
+
+.bodyGrid {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+@media (max-width: 520px) {
+    .bodyGrid {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.gaugeWrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+}
+
+.gaugeSvg {
+    display: block;
+}
+
+.gaugeCenter {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.gaugeNum {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.gaugeLabel {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.verdictText {
+    flex: 1;
+}
+
+.verdictTitle {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1.12;
+    color: var(--text-primary);
+    margin-bottom: 0.38rem;
+}
+
+.verdictDesc {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+.barBox {
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+    padding-top: 0.3rem;
 }
 
 .barTrack {
-    flex: 1;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.07);
-    border-radius: 3px;
-    overflow: hidden;
+    position: relative;
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-hairline);
+    overflow: visible;
 }
 
 .barFill {
     height: 100%;
-    border-radius: 3px;
-    transition: width 0.7s ease;
+    border-radius: 999px;
 }
 
-.barFillFraud {
-    background: linear-gradient(90deg, #f97316, var(--accent-red));
+.barFraud {
+    background: var(--accent-fraud);
 }
 
-.barFillSafe {
-    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+.barSafe {
+    background: var(--accent-safe);
 }
 
-.barPct {
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
+.thresholdMarker {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background: var(--text-primary);
+    border-radius: 2px;
 }
 
-.pctFraud {
-    color: var(--accent-red);
-}
-
-.pctSafe {
-    color: var(--accent-green);
-}
-
-/* Raw output */
-.raw {
-    position: relative;
-    z-index: 1;
-    font-size: 0.76rem;
+.barMeta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.64rem;
     color: var(--text-muted);
-}
-
-.raw code {
-    font-family: monospace;
-    background: rgba(255, 255, 255, 0.06);
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: var(--text-secondary);
 }

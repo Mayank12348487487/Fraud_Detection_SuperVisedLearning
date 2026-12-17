@@ -1,0 +1,16 @@
+.artifactBox {
+    width: 104px;
+    height: 82px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-stage);
+    border: 1px solid var(--border-hairline);
+    flex-shrink: 0;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.artifactBox:hover {
+    border-color: var(--accent-primary);
+    transform: translateY(-1px);
+}

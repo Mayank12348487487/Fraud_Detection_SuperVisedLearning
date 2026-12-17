@@ -1,0 +1,133 @@
+.stageWrap {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: var(--bg-stage);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 360px;
+}
+
+.stageWrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        circle at 50% 48%,
+        color-mix(in srgb, var(--accent-primary) 10%, transparent) 0%,
+        transparent 68%
+    );
+}
+
+.hudTop {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.1rem 0;
+}
+
+.stateChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: var(--radius-xs);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+}
+
+.chipDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+
+.chip_scan {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+.chip_scan .chipDot {
+    background: var(--accent-primary);
+    animation: pulseRing 1s infinite;
+}
+
+.chip_fraud {
+    border-color: var(--accent-fraud);
+    background: var(--badge-fraud-bg);
+    color: var(--accent-fraud);
+}
+.chip_fraud .chipDot {
+    background: var(--accent-fraud);
+    animation: pulseRing 1.1s infinite;
+}
+
+.chip_safe {
+    border-color: var(--accent-safe);
+    background: var(--badge-safe-bg);
+    color: var(--accent-safe);
+}
+.chip_safe .chipDot {
+    background: var(--accent-safe);
+}
+
+.resetBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.32rem 0.65rem;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    transition: all 0.2s var(--ease-expo);
+}
+
+.resetBtn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+}
+
+.canvasMount {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 295px;
+    flex: 1;
+}
+
+.hudBottom {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 1.1rem 0.8rem;
+    border-top: 1px solid var(--border-hairline);
+    background: color-mix(in srgb, var(--bg-surface) 60%, transparent);
+}
+
+.hudMeta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+}
+
+.hudMeta strong {
+    color: var(--text-primary);
+}

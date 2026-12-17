@@ -1,86 +1,140 @@
-import { motion } from 'framer-motion'
-import { FiAlertTriangle, FiCheckCircle, FiDollarSign } from 'react-icons/fi'
+import { useRef } from 'react'
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { FiAlertOctagon, FiCheckCircle } from 'react-icons/fi'
 import styles from './ResultCard.module.css'
 
 export default function ResultCard({ result }) {
     const isFraud = result.isFraud === 1
+    const score = typeof result.fraudScore === 'number' ? result.fraudScore : isFraud ? 85 : 2
+    const threshold = result.threshold ?? 10
+
+    // 3D perspective card tilt on pointer hover
+    const cardRef = useRef(null)
+    const mx = useMotionValue(0)
+    const my = useMotionValue(0)
+    const rx = useSpring(useTransform(my, [-0.5, 0.5], [6, -6]), { stiffness: 260, damping: 24 })
+    const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-6, 6]), { stiffness: 260, damping: 24 })
+
+    const handleMove = (e) => {
+        const rect = cardRef.current?.getBoundingClientRect()
+        if (!rect) return
+        mx.set((e.clientX - rect.left) / rect.width - 0.5)
+        my.set((e.clientY - rect.top) / rect.height - 0.5)
+    }
+
+    const handleLeave = () => {
+        mx.set(0)
+        my.set(0)
+    }
+
+    // SVG gauge geometry
+    const radius = 44
+    const circumference = 2 * Math.PI * radius
+    const clampedScore = Math.max(0, Math.min(100, score))
+    const strokeDashoffset = circumference - (clampedScore / 100) * circumference
 
     return (
-        <motion.div
-            className={`${styles.card} ${isFraud ? styles.fraudCard : styles.safeCard}`}
-            initial={{ opacity: 0, scale: 0.85, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: -20 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-        >
-            {/* Ring pulse */}
-            <div className={`${styles.ring} ${isFraud ? styles.ringFraud : styles.ringSafe}`} />
-
-            {/* Icon badge */}
+        <div style={{ perspective: 900 }}>
             <motion.div
-                className={styles.iconBadge}
-                initial={{ scale: 0, rotate: -30 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.15, type: 'spring', stiffness: 400, damping: 20 }}
+                ref={cardRef}
+                onMouseMove={handleMove}
+                onMouseLeave={handleLeave}
+                style={{ rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d' }}
+                className={`${styles.card} ${isFraud ? styles.fraudCard : styles.safeCard}`}
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -14, scale: 0.96 }}
+                transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
             >
-                {isFraud
-                    ? <FiAlertTriangle className={styles.iconFraud} />
-                    : <FiCheckCircle className={styles.iconSafe} />
-                }
-            </motion.div>
-
-            {/* Verdict text */}
-            <motion.h2
-                className={`${styles.verdict} ${isFraud ? styles.verdictFraud : styles.verdictSafe}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-            >
-                {isFraud ? '⚠ FRAUD DETECTED' : '✓ TRANSACTION SAFE'}
-            </motion.h2>
-
-            <motion.p
-                className={styles.desc}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.35 }}
-            >
-                {isFraud
-                    ? 'This transaction has been flagged as potentially fraudulent. Immediate review recommended.'
-                    : 'This transaction appears legitimate based on our AI analysis. No anomalies detected.'
-                }
-            </motion.p>
-
-            {/* Score bar */}
-            <motion.div
-                className={styles.scoreBar}
-                initial={{ opacity: 0, scaleX: 0 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{ delay: 0.45, duration: 0.6 }}
-                style={{ transformOrigin: 'left' }}
-            >
-                <div className={styles.scoreLabel}>
-                    <FiDollarSign style={{ marginRight: 4 }} />
-                    Fraud Probability
+                <div className={styles.topRow}>
+                    <div className={`${styles.stamp} mono-num`}>
+                        {isFraud ? (
+                            <>
+                                <FiAlertOctagon /> FLAGGED // ANOMALY DETECTED
+                            </>
+                        ) : (
+                            <>
+                                <FiCheckCircle /> CLEARED // VERIFIED LEDGER
+                            </>
+                        )}
+                    </div>
+                    <span className={`${styles.cutoffTag} mono-num`}>
+                        CUTOFF {threshold}%
+                    </span>
                 </div>
-                <div className={styles.barTrack}>
-                    <motion.div
-                        className={`${styles.barFill} ${isFraud ? styles.barFillFraud : styles.barFillSafe}`}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${result.fraudScore ?? (isFraud ? 85 : 5)}%` }}
-                        transition={{ delay: 0.55, duration: 0.7, ease: 'easeOut' }}
-                    />
-                </div>
-                <span className={`${styles.barPct} ${isFraud ? styles.pctFraud : styles.pctSafe}`}>
-                    {result.fraudScore != null ? `${result.fraudScore}%` : (isFraud ? 'HIGH' : 'LOW')}
-                </span>
-            </motion.div>
 
-            {/* Raw value */}
-            <div className={styles.raw}>
-                Model score: <code>{result.fraudScore != null ? `${result.fraudScore}%` : result.isFraud}</code>
-                {result.threshold != null && <> &nbsp;·&nbsp; Threshold: <code>{result.threshold}%</code></>}
-            </div>
-        </motion.div>
+                <div className={styles.bodyGrid}>
+                    {/* Animated Circular Probability Gauge */}
+                    <div className={styles.gaugeWrap}>
+                        <svg width="112" height="112" viewBox="0 0 112 112" className={styles.gaugeSvg}>
+                            <circle
+                                cx="56"
+                                cy="56"
+                                r={radius}
+                                fill="none"
+                                stroke="var(--border-hairline)"
+                                strokeWidth="8"
+                            />
+                            <motion.circle
+                                cx="56"
+                                cy="56"
+                                r={radius}
+                                fill="none"
+                                stroke={isFraud ? 'var(--accent-fraud)' : 'var(--accent-safe)'}
+                                strokeWidth="8"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                initial={{ strokeDashoffset: circumference }}
+                                animate={{ strokeDashoffset }}
+                                transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+                                transform="rotate(-90 56 56)"
+                            />
+                        </svg>
+                        <div className={styles.gaugeCenter}>
+                            <span className={`${styles.gaugeNum} mono-num`}>
+                                {score.toFixed(1)}%
+                            </span>
+                            <span className={`${styles.gaugeLabel} mono-num`}>RISK</span>
+                        </div>
+                    </div>
+
+                    {/* Editorial Verdict Summary */}
+                    <div className={styles.verdictText}>
+                        <h2 className={styles.verdictTitle}>
+                            {isFraud
+                                ? 'High-Probability Fraud Signal'
+                                : 'Transaction Within Normal Bounds'}
+                        </h2>
+                        <p className={styles.verdictDesc}>
+                            {isFraud
+                                ? `Model assigned a ${score}% fraud probability, exceeding the ${threshold}% clearinghouse threshold. Recommend immediate hold & manual review.`
+                                : `Model assigned a ${score}% fraud probability, remaining safely below the ${threshold}% intervention cutoff.`}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Comparison Bar */}
+                <div className={styles.barBox}>
+                    <div className={styles.barTrack}>
+                        <motion.div
+                            className={`${styles.barFill} ${isFraud ? styles.barFraud : styles.barSafe}`}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${clampedScore}%` }}
+                            transition={{ duration: 0.7, ease: 'easeOut' }}
+                        />
+                        <div
+                            className={styles.thresholdMarker}
+                            style={{ left: `${Math.min(Math.max(threshold, 1), 99)}%` }}
+                            title={`Decision threshold: ${threshold}%`}
+                        />
+                    </div>
+                    <div className={`${styles.barMeta} mono-num`}>
+                        <span>0%</span>
+                        <span>THRESHOLD: {threshold}%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+            </motion.div>
+        </div>
     )
 }

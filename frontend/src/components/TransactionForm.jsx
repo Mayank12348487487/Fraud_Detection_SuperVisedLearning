@@ -1,19 +1,62 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-    FiDollarSign, FiHash, FiArrowRight, FiTrendingUp, FiTrendingDown, FiCpu
+    FiArrowRight, FiRotateCcw, FiZap, FiActivity
 } from 'react-icons/fi'
+import ChannelArtifact3D from './ChannelArtifact3D'
 import styles from './TransactionForm.module.css'
 
 const TRANSACTION_TYPES = [
-    { label: 'Cash Out', value: 'CASH_OUT', icon: '💸' },
-    { label: 'Transfer', value: 'TRANSFER', icon: '🔄' },
-    { label: 'Payment', value: 'PAYMENT', icon: '💳' },
-    { label: 'Debit', value: 'DEBIT', icon: '🏦' },
+    { label: 'Cash Out', value: 'CASH_OUT', code: 'CSH' },
+    { label: 'Transfer', value: 'TRANSFER', code: 'TRF' },
+    { label: 'Payment', value: 'PAYMENT', code: 'PAY' },
+    { label: 'Debit', value: 'DEBIT', code: 'DBT' },
+]
+
+const PRESETS = [
+    {
+        name: 'Normal Payment',
+        tone: 'safe',
+        data: {
+            step: '12',
+            amount: '245.50',
+            oldbalanceOrg: '4820.00',
+            newbalanceOrig: '4574.50',
+            oldbalanceDest: '1200.00',
+            newbalanceDest: '1445.50',
+            txType: 'PAYMENT',
+        },
+    },
+    {
+        name: 'Account Drain',
+        tone: 'fraud',
+        data: {
+            step: '214',
+            amount: '350000.00',
+            oldbalanceOrg: '350000.00',
+            newbalanceOrig: '0.00',
+            oldbalanceDest: '0.00',
+            newbalanceDest: '0.00',
+            txType: 'TRANSFER',
+        },
+    },
+    {
+        name: 'Cash-Out Sweep',
+        tone: 'warn',
+        data: {
+            step: '98',
+            amount: '185000.00',
+            oldbalanceOrg: '185000.00',
+            newbalanceOrig: '0.00',
+            oldbalanceDest: '14200.00',
+            newbalanceDest: '199200.00',
+            txType: 'CASH_OUT',
+        },
+    },
 ]
 
 const defaultForm = {
-    step: '',
+    step: '1',
     amount: '',
     oldbalanceOrg: '',
     newbalanceOrig: '',
@@ -22,11 +65,30 @@ const defaultForm = {
     txType: 'CASH_OUT',
 }
 
-export default function TransactionForm({ onSubmit, loading }) {
+export default function TransactionForm({ onSubmit, onDraftChange, loading, theme }) {
     const [form, setForm] = useState(defaultForm)
 
+    const amountNum = parseFloat(form.amount) || 0
+    const oldOrigNum = parseFloat(form.oldbalanceOrg) || 0
+    const newOrigNum = parseFloat(form.newbalanceOrig) || 0
+    const oldDestNum = parseFloat(form.oldbalanceDest) || 0
+    const newDestNum = parseFloat(form.newbalanceDest) || 0
+
+    // Mirrors backend feature engineering in main.py
+    const balanceError = oldOrigNum - amountNum - newOrigNum
+    const amountLog = Math.log1p(Math.max(amountNum, 0))
+    const destDelta = newDestNum - oldDestNum
+
+    useEffect(() => {
+        onDraftChange?.({
+            txType: form.txType,
+            amount: amountNum,
+            balanceError,
+        })
+    }, [form.txType, amountNum, balanceError, onDraftChange])
+
     const set = (field) => (e) =>
-        setForm(f => ({ ...f, [field]: e.target.value }))
+        setForm((f) => ({ ...f, [field]: e.target.value }))
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -43,141 +105,217 @@ export default function TransactionForm({ onSubmit, loading }) {
             type_PAYMENT: txType === 'PAYMENT' ? 1 : 0,
             type_DEBIT: txType === 'DEBIT' ? 1 : 0,
         })
-        // Reset all fields after result is received
-        setForm(defaultForm)
     }
+
+    const hasMismatch = Math.abs(balanceError) > 0.01 && (amountNum > 0 || oldOrigNum > 0)
 
     return (
         <motion.div
-            className={`${styles.card} glass`}
-            initial={{ opacity: 0, y: 20 }}
+            className={styles.card}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         >
             <div className={styles.cardHeader}>
-                <FiCpu className={styles.headerIcon} />
                 <div>
-                    <h2 className={styles.cardTitle}>Transaction Details</h2>
-                    <p className={styles.cardSub}>Enter transaction data to detect fraud</p>
+                    <span className={`${styles.eyebrow} mono-num`}>ENTRY DOSSIER // 12 FEATURES</span>
+                    <h2 className={styles.cardTitle}>Transaction Parameters</h2>
+                    <p className={styles.cardSub}>
+                        Configure clearinghouse fields or load a forensic scenario.
+                    </p>
+                </div>
+
+                <ChannelArtifact3D txType={form.txType} theme={theme} />
+            </div>
+
+            {/* Quick Presets */}
+            <div className={styles.presetRow}>
+                <span className={`${styles.presetTag} mono-num`}>
+                    <FiZap /> PRESETS
+                </span>
+                <div className={styles.presetList}>
+                    {PRESETS.map((p) => (
+                        <button
+                            key={p.name}
+                            type="button"
+                            className={`${styles.presetBtn} ${styles[`preset_${p.tone}`]}`}
+                            onClick={() => setForm(p.data)}
+                        >
+                            {p.name}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        className={styles.clearBtn}
+                        onClick={() => setForm(defaultForm)}
+                        title="Clear fields"
+                    >
+                        <FiRotateCcw />
+                    </button>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className={styles.form}>
-                {/* Transaction Type Selector */}
+                {/* Segmented Channel Switcher */}
                 <div className={styles.fieldGroup}>
-                    <label className={styles.label}>Transaction Type</label>
+                    <label className={styles.label}>Clearing Channel</label>
                     <div className={styles.typeGrid}>
-                        {TRANSACTION_TYPES.map(t => (
-                            <button
-                                key={t.value}
-                                type="button"
-                                className={`${styles.typeBtn} ${form.txType === t.value ? styles.typeBtnActive : ''}`}
-                                onClick={() => setForm(f => ({ ...f, txType: t.value }))}
-                            >
-                                <span className={styles.typeIcon}>{t.icon}</span>
-                                <span>{t.label}</span>
-                            </button>
-                        ))}
+                        {TRANSACTION_TYPES.map((t) => {
+                            const active = form.txType === t.value
+                            return (
+                                <button
+                                    key={t.value}
+                                    type="button"
+                                    className={`${styles.typeBtn} ${active ? styles.typeBtnActive : ''}`}
+                                    onClick={() => setForm((f) => ({ ...f, txType: t.value }))}
+                                >
+                                    {active && (
+                                        <motion.span
+                                            layoutId="activeChannelPill"
+                                            className={styles.typePill}
+                                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                        />
+                                    )}
+                                    <span className={`${styles.typeCode} mono-num`}>{t.code}</span>
+                                    <span className={styles.typeLabel}>{t.label}</span>
+                                </button>
+                            )
+                        })}
                     </div>
                 </div>
 
-                {/* Step */}
-                <InputField
-                    icon={<FiHash />}
-                    label="Step (Time Unit)"
-                    hint="Hour of the day the transaction happened (1 = 1st hour, 744 = end of month)"
-                    id="step"
-                    type="number"
-                    min="1"
-                    placeholder="e.g. 1  (range: 1 – 744)"
-                    value={form.step}
-                    onChange={set('step')}
-                />
-
-                {/* Amount */}
-                <InputField
-                    icon={<FiDollarSign />}
-                    label="Transaction Amount ($)"
-                    hint="Total money being sent / withdrawn in this transaction"
-                    id="amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="e.g. 9000.00"
-                    value={form.amount}
-                    onChange={set('amount')}
-                    required
-                />
-
-                {/* Balances — 2 column */}
-                <div className={styles.sectionLabel}>Sender's Account Balances</div>
+                {/* Step & Amount */}
                 <div className={styles.twoCol}>
                     <InputField
-                        icon={<FiTrendingDown />}
-                        label="Balance Before Transfer"
-                        hint="Sender's account balance before this transaction"
+                        label="Time Step (Hr)"
+                        hint="1 – 744 (1-month window)"
+                        id="step"
+                        type="number"
+                        min="1"
+                        placeholder="e.g. 1"
+                        value={form.step}
+                        onChange={set('step')}
+                    />
+                    <InputField
+                        label="Amount (USD)"
+                        hint="Principal transferred"
+                        id="amount"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 9000.00"
+                        value={form.amount}
+                        onChange={set('amount')}
+                        required
+                    />
+                </div>
+
+                {/* Sender Balances */}
+                <div className={styles.sectionDivider}>
+                    <span>Originator Account</span>
+                    <span className="mono-num">SENDER</span>
+                </div>
+                <div className={styles.twoCol}>
+                    <InputField
+                        label="Opening Balance"
                         id="oldbalanceOrg"
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="e.g. 10000"
+                        placeholder="10000.00"
                         value={form.oldbalanceOrg}
                         onChange={set('oldbalanceOrg')}
                     />
                     <InputField
-                        icon={<FiTrendingUp />}
-                        label="Balance After Transfer"
-                        hint="Sender's account balance after this transaction"
+                        label="Closing Balance"
                         id="newbalanceOrig"
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="e.g. 1000"
+                        placeholder="1000.00"
                         value={form.newbalanceOrig}
                         onChange={set('newbalanceOrig')}
                     />
                 </div>
 
-                <div className={styles.sectionLabel}>Recipient's Account Balances</div>
+                {/* Recipient Balances */}
+                <div className={styles.sectionDivider}>
+                    <span>Beneficiary Account</span>
+                    <span className="mono-num">RECIPIENT</span>
+                </div>
                 <div className={styles.twoCol}>
                     <InputField
-                        icon={<FiTrendingDown />}
-                        label="Balance Before Receiving"
-                        hint="Recipient's balance before money arrived"
+                        label="Opening Balance"
                         id="oldbalanceDest"
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="e.g. 0"
+                        placeholder="0.00"
                         value={form.oldbalanceDest}
                         onChange={set('oldbalanceDest')}
                     />
                     <InputField
-                        icon={<FiTrendingUp />}
-                        label="Balance After Receiving"
-                        hint="Recipient's balance after money arrived"
+                        label="Closing Balance"
                         id="newbalanceDest"
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="e.g. 9000"
+                        placeholder="9000.00"
                         value={form.newbalanceDest}
                         onChange={set('newbalanceDest')}
                     />
+                </div>
+
+                {/* Live Engineered Feature Telemetry */}
+                <div className={styles.telemetryStrip}>
+                    <div className={styles.telemetryHead}>
+                        <FiActivity />
+                        <span className="mono-num">DERIVED MODEL FEATURES</span>
+                    </div>
+                    <div className={styles.telemetryGrid}>
+                        <div className={styles.teleItem}>
+                            <span className={styles.teleKey}>balance_error</span>
+                            <span
+                                className={`${styles.teleVal} mono-num ${
+                                    hasMismatch ? styles.teleWarn : ''
+                                }`}
+                            >
+                                {balanceError >= 0 ? '+' : ''}
+                                {balanceError.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                        <div className={styles.teleItem}>
+                            <span className={styles.teleKey}>amount_log</span>
+                            <span className={`${styles.teleVal} mono-num`}>
+                                {amountLog.toFixed(3)}
+                            </span>
+                        </div>
+                        <div className={styles.teleItem}>
+                            <span className={styles.teleKey}>dest_delta</span>
+                            <span className={`${styles.teleVal} mono-num`}>
+                                {destDelta >= 0 ? '+' : ''}
+                                {destDelta.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                    </div>
                 </div>
 
                 <motion.button
                     type="submit"
                     className={styles.submitBtn}
                     disabled={loading}
-                    whileHover={{ scale: loading ? 1 : 1.02 }}
-                    whileTap={{ scale: loading ? 1 : 0.98 }}
+                    whileHover={loading ? {} : { y: -2 }}
+                    whileTap={loading ? {} : { x: 2, y: 2 }}
                 >
                     {loading ? (
-                        <span className={styles.btnSpinner} />
+                        <>
+                            <span className={styles.btnSpinner} />
+                            <span>Running Forensic Scoring…</span>
+                        </>
                     ) : (
                         <>
-                            <FiCpu /> Analyze Transaction <FiArrowRight />
+                            <span>Execute Risk Inspection</span>
+                            <FiArrowRight />
                         </>
                     )}
                 </motion.button>
@@ -186,17 +324,16 @@ export default function TransactionForm({ onSubmit, loading }) {
     )
 }
 
-function InputField({ icon, label, hint, id, ...props }) {
+function InputField({ label, hint, id, ...props }) {
     return (
         <div className={styles.fieldGroup}>
-            <label htmlFor={id} className={styles.label}>
-                <span className={styles.labelIcon}>{icon}</span>
-                {label}
-            </label>
-            <div className={styles.inputWrap}>
-                <input id={id} {...props} />
+            <div className={styles.labelRow}>
+                <label htmlFor={id} className={styles.label}>
+                    {label}
+                </label>
+                {hint && <span className={styles.hint}>{hint}</span>}
             </div>
-            {hint && <p className={styles.hint}>{hint}</p>}
+            <input id={id} {...props} />
         </div>
     )
 }
